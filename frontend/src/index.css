@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, monospace;
+
+  --color-canvas: #070b14;
+  --color-panel: #0e1626;
+  --color-panel-strong: #142136;
+  --color-edge: #1f2d47;
+  --color-muted: #8494b0;
+  --color-accent: #38bdf8;
+  --color-ok: #34d399;
+  --color-warn: #fbbf24;
+  --color-bad: #fb7185;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-canvas text-slate-200 antialiased;
+    background-image:
+      radial-gradient(60rem 40rem at 110% -10%, rgba(56, 189, 248, 0.09), transparent 60%),
+      radial-gradient(50rem 30rem at -10% 0%, rgba(52, 211, 153, 0.06), transparent 55%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background: rgba(56, 189, 248, 0.3);
+  }
+
+  *:focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-edge bg-panel/80 p-5 shadow-xl shadow-black/20 backdrop-blur;
+  }
+
+  .card-title {
+    @apply text-sm font-semibold uppercase tracking-wider text-muted;
+  }
+
+  .btn,
+  .btn-primary,
+  .btn-ghost,
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-edge px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply border-accent/40 bg-accent/15 text-accent hover:bg-accent/25;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-slate-300 hover:border-slate-500 hover:text-white;
+  }
+
+  .btn-danger {
+    @apply border-bad/40 bg-bad/10 text-bad hover:bg-bad/20;
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-edge bg-canvas/70 px-3 py-2 text-sm text-slate-100 placeholder:text-muted focus:border-accent/60 focus:outline-none;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold;
+  }
+
+  .nav-link {
+    @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-panel-strong hover:text-slate-100;
+  }
+
+  .nav-link-active {
+    @apply bg-accent/10 text-accent;
+  }
+
+  .table-base {
+    @apply w-full border-collapse text-left text-sm;
+  }
+
+  .table-base th {
+    @apply border-b border-edge px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted;
+  }
+
+  .table-base td {
+    @apply border-b border-edge/60 px-3 py-3 align-top text-slate-300;
+  }
+}

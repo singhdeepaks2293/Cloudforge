@@ -1,0 +1,463 @@
+syntax = "proto3";
+
+package cloudforge.v1;
+
+option go_package = "github.com/cloudforge/cloudforge/backend/internal/gen/cloudforge/v1;cloudforgev1";
+
+import "cloudforge/v1/common.proto";
+
+// ---------------------------------------------------------------------------
+// Network engine service
+//
+// Every RPC carries a RequestContext and returns structured errors. Operations
+// that are not yet implemented return gRPC UNIMPLEMENTED with a StructuredError
+// in the status details; they never report success.
+// ---------------------------------------------------------------------------
+service NetworkEngine {
+  // Engine identity, privilege state and operation-level capabilities.
+  rpc GetEngineInfo(GetEngineInfoRequest) returns (GetEngineInfoResponse);
+
+  // VPC-level networks and their Linux bridge backing.
+  rpc CreateNetwork(CreateNetworkRequest) returns (CreateNetworkResponse);
+  rpc DeleteNetwork(DeleteNetworkRequest) returns (OperationResult);
+
+  // Subnets and CIDR bookkeeping.
+  rpc CreateSubnet(CreateSubnetRequest) returns (CreateSubnetResponse);
+  rpc DeleteSubnet(DeleteSubnetRequest) returns (OperationResult);
+
+  // Network namespaces used to isolate labs and workloads.
+  rpc CreateNamespace(CreateNamespaceRequest) returns (CreateNamespaceResponse);
+  rpc DeleteNamespace(DeleteNamespaceRequest) returns (OperationResult);
+
+  // Linux bridges.
+  rpc CreateBridge(CreateBridgeRequest) returns (CreateBridgeResponse);
+  rpc DeleteBridge(DeleteBridgeRequest) returns (OperationResult);
+
+  // veth pairs and interface attachment.
+  rpc CreateVethPair(CreateVethPairRequest) returns (CreateVethPairResponse);
+  rpc AttachInterface(AttachInterfaceRequest) returns (OperationResult);
+
+  // IP address management.
+  rpc AllocateAddress(AllocateAddressRequest) returns (AllocateAddressResponse);
+  rpc ReleaseAddress(ReleaseAddressRequest) returns (OperationResult);
+
+  // Routing.
+  rpc AddRoute(AddRouteRequest) returns (AddRouteResponse);
+  rpc DeleteRoute(DeleteRouteRequest) returns (OperationResult);
+
+  // Firewall policy (security groups and network ACLs).
+  rpc CreateFirewallPolicy(CreateFirewallPolicyRequest) returns (CreateFirewallPolicyResponse);
+  rpc ApplyFirewallPolicy(ApplyFirewallPolicyRequest) returns (OperationResult);
+
+  // NAT gateways.
+  rpc CreateNAT(CreateNATRequest) returns (CreateNATResponse);
+
+  // Inspection and validation.
+  rpc InspectTopology(InspectTopologyRequest) returns (InspectTopologyResponse);
+  rpc ValidateNetwork(ValidateNetworkRequest) returns (ValidateNetworkResponse);
+
+  // Fault injection, telemetry and cleanup.
+  rpc InjectFault(InjectFaultRequest) returns (OperationResult);
+  rpc CollectTelemetry(CollectTelemetryRequest) returns (CollectTelemetryResponse);
+  rpc CleanupLab(CleanupLabRequest) returns (CleanupLabResponse);
+}
+
+message GetEngineInfoRequest {}
+
+message GetEngineInfoResponse {
+  string version = 1;
+  string build_commit = 2;
+  string kernel_release = 3;
+  bool privileged = 4;
+  bool net_admin = 5;
+  repeated Capability capabilities = 6;
+  uint32 active_labs = 7;
+  uint32 managed_resources = 8;
+}
+
+// --- Network ---------------------------------------------------------------
+
+message Network {
+  string id = 1;
+  string lab_id = 2;
+  string name = 3;
+  string cidr = 4;
+  string bridge_name = 5;
+  ResourceState state = 6;
+}
+
+message CreateNetworkRequest {
+  RequestContext context = 1;
+  string name = 2;
+  string cidr = 3;
+  map<string, string> labels = 4;
+}
+
+message CreateNetworkResponse {
+  OperationResult result = 1;
+  Network network = 2;
+}
+
+message DeleteNetworkRequest {
+  RequestContext context = 1;
+  string network_id = 2;
+}
+
+// --- Subnet ----------------------------------------------------------------
+
+message Subnet {
+  string id = 1;
+  string network_id = 2;
+  string lab_id = 3;
+  string name = 4;
+  string cidr = 5;
+  string availability_zone = 6;
+  uint32 allocated_addresses = 7;
+  uint32 usable_addresses = 8;
+  ResourceState state = 9;
+}
+
+message CreateSubnetRequest {
+  RequestContext context = 1;
+  string network_id = 2;
+  string name = 3;
+  string cidr = 4;
+  string availability_zone = 5;
+}
+
+message CreateSubnetResponse {
+  OperationResult result = 1;
+  Subnet subnet = 2;
+}
+
+message DeleteSubnetRequest {
+  RequestContext context = 1;
+  string subnet_id = 2;
+}
+
+// --- Namespace -------------------------------------------------------------
+
+message Namespace {
+  string id = 1;
+  string lab_id = 2;
+  string name = 3;
+  ResourceState state = 4;
+}
+
+message CreateNamespaceRequest {
+  RequestContext context = 1;
+  string name = 2;
+}
+
+message CreateNamespaceResponse {
+  OperationResult result = 1;
+  Namespace namespace = 2;
+}
+
+message DeleteNamespaceRequest {
+  RequestContext context = 1;
+  string namespace_id = 2;
+}
+
+// --- Bridge ----------------------------------------------------------------
+
+message Bridge {
+  string id = 1;
+  string lab_id = 2;
+  string name = 3;
+  ResourceState state = 4;
+}
+
+message CreateBridgeRequest {
+  RequestContext context = 1;
+  string name = 2;
+}
+
+message CreateBridgeResponse {
+  OperationResult result = 1;
+  Bridge bridge = 2;
+}
+
+message DeleteBridgeRequest {
+  RequestContext context = 1;
+  string bridge_id = 2;
+}
+
+// --- veth ------------------------------------------------------------------
+
+message VethPair {
+  string id = 1;
+  string lab_id = 2;
+  string name = 3;
+  string host_interface = 4;
+  string peer_interface = 5;
+  ResourceState state = 6;
+}
+
+message CreateVethPairRequest {
+  RequestContext context = 1;
+  string name = 2;
+  string namespace_id = 3;
+  string bridge_id = 4;
+}
+
+message CreateVethPairResponse {
+  OperationResult result = 1;
+  VethPair veth = 2;
+}
+
+message AttachInterfaceRequest {
+  RequestContext context = 1;
+  string veth_id = 2;
+  string bridge_id = 3;
+  string namespace_id = 4;
+}
+
+// --- IPAM ------------------------------------------------------------------
+
+message AddressAllocation {
+  string id = 1;
+  string subnet_id = 2;
+  string ip = 3;
+  string lab_id = 4;
+  bool in_use = 5;
+}
+
+message AllocateAddressRequest {
+  RequestContext context = 1;
+  string subnet_id = 2;
+  // Optional explicit address; empty asks IPAM for the next free address.
+  string requested_ip = 3;
+}
+
+message AllocateAddressResponse {
+  OperationResult result = 1;
+  AddressAllocation allocation = 2;
+}
+
+message ReleaseAddressRequest {
+  RequestContext context = 1;
+  string allocation_id = 2;
+}
+
+// --- Routing ---------------------------------------------------------------
+
+message Route {
+  string id = 1;
+  string namespace_id = 2;
+  string destination_cidr = 3;
+  string gateway = 4;
+  uint32 metric = 5;
+  string table = 6;
+}
+
+message AddRouteRequest {
+  RequestContext context = 1;
+  string namespace_id = 2;
+  string destination_cidr = 3;
+  string gateway = 4;
+  uint32 metric = 5;
+  string table = 6;
+}
+
+message AddRouteResponse {
+  OperationResult result = 1;
+  Route route = 2;
+}
+
+message DeleteRouteRequest {
+  RequestContext context = 1;
+  string route_id = 2;
+}
+
+// --- Firewall --------------------------------------------------------------
+
+enum FirewallKind {
+  FIREWALL_KIND_UNSPECIFIED = 0;
+  FIREWALL_KIND_SECURITY_GROUP = 1;
+  FIREWALL_KIND_NETWORK_ACL = 2;
+}
+
+enum TrafficDirection {
+  TRAFFIC_DIRECTION_UNSPECIFIED = 0;
+  TRAFFIC_DIRECTION_INGRESS = 1;
+  TRAFFIC_DIRECTION_EGRESS = 2;
+}
+
+enum RuleAction {
+  RULE_ACTION_UNSPECIFIED = 0;
+  RULE_ACTION_ALLOW = 1;
+  RULE_ACTION_DENY = 2;
+}
+
+message FirewallRule {
+  uint32 priority = 1;
+  TrafficDirection direction = 2;
+  RuleAction action = 3;
+  string protocol = 4;
+  uint32 from_port = 5;
+  uint32 to_port = 6;
+  string source_cidr = 7;
+  string description = 8;
+}
+
+message FirewallPolicy {
+  string id = 1;
+  string lab_id = 2;
+  string name = 3;
+  FirewallKind kind = 4;
+  repeated FirewallRule rules = 5;
+  ResourceState state = 6;
+}
+
+message CreateFirewallPolicyRequest {
+  RequestContext context = 1;
+  string name = 2;
+  FirewallKind kind = 3;
+  repeated FirewallRule rules = 4;
+}
+
+message CreateFirewallPolicyResponse {
+  OperationResult result = 1;
+  FirewallPolicy policy = 2;
+}
+
+message ApplyFirewallPolicyRequest {
+  RequestContext context = 1;
+  string policy_id = 2;
+  string target_interface_id = 3;
+}
+
+// --- NAT -------------------------------------------------------------------
+
+enum NATKind {
+  NAT_KIND_UNSPECIFIED = 0;
+  NAT_KIND_SOURCE = 1;
+  NAT_KIND_DESTINATION = 2;
+}
+
+message CreateNATRequest {
+  RequestContext context = 1;
+  string namespace_id = 2;
+  NATKind kind = 3;
+  string source_cidr = 4;
+  string destination_cidr = 5;
+}
+
+message CreateNATResponse {
+  OperationResult result = 1;
+  string nat_id = 2;
+}
+
+// --- Topology --------------------------------------------------------------
+
+message TopologyResource {
+  string id = 1;
+  string lab_id = 2;
+  string type = 3;
+  string name = 4;
+  ResourceState state = 5;
+  map<string, string> attributes = 6;
+}
+
+message TopologyEdge {
+  string from_id = 1;
+  string to_id = 2;
+  string relation = 3;
+}
+
+message InspectTopologyRequest {
+  RequestContext context = 1;
+}
+
+message InspectTopologyResponse {
+  repeated TopologyResource resources = 1;
+  repeated TopologyEdge edges = 2;
+}
+
+message NetworkSpec {
+  string name = 1;
+  string cidr = 2;
+}
+
+message SubnetSpec {
+  string name = 1;
+  string network_name = 2;
+  string cidr = 3;
+}
+
+message ValidateNetworkRequest {
+  RequestContext context = 1;
+  repeated NetworkSpec networks = 2;
+  repeated SubnetSpec subnets = 3;
+}
+
+enum ValidationSeverity {
+  VALIDATION_SEVERITY_UNSPECIFIED = 0;
+  VALIDATION_SEVERITY_INFO = 1;
+  VALIDATION_SEVERITY_WARNING = 2;
+  VALIDATION_SEVERITY_ERROR = 3;
+}
+
+message ValidationIssue {
+  ValidationSeverity severity = 1;
+  string code = 2;
+  string message = 3;
+  string resource = 4;
+}
+
+message ValidateNetworkResponse {
+  bool valid = 1;
+  repeated ValidationIssue issues = 2;
+}
+
+// --- Fault injection -------------------------------------------------------
+
+enum FaultKind {
+  FAULT_KIND_UNSPECIFIED = 0;
+  FAULT_KIND_LATENCY = 1;
+  FAULT_KIND_PACKET_LOSS = 2;
+  FAULT_KIND_BANDWIDTH_LIMIT = 3;
+  FAULT_KIND_LINK_DOWN = 4;
+  FAULT_KIND_ROUTE_BLACKHOLE = 5;
+}
+
+message InjectFaultRequest {
+  RequestContext context = 1;
+  FaultKind kind = 2;
+  string target_id = 3;
+  uint32 duration_seconds = 4;
+  uint32 magnitude = 5;
+}
+
+// --- Telemetry -------------------------------------------------------------
+
+message CollectTelemetryRequest {
+  RequestContext context = 1;
+}
+
+message InterfaceTelemetry {
+  string interface_id = 1;
+  string name = 2;
+  uint64 rx_bytes = 3;
+  uint64 tx_bytes = 4;
+  uint64 rx_packets = 5;
+  uint64 tx_packets = 6;
+  uint64 drops = 7;
+}
+
+message CollectTelemetryResponse {
+  repeated InterfaceTelemetry interfaces = 1;
+}
+
+// --- Cleanup ---------------------------------------------------------------
+
+message CleanupLabRequest {
+  RequestContext context = 1;
+}
+
+message CleanupLabResponse {
+  OperationResult result = 1;
+  uint32 resources_removed = 2;
+  repeated string residual_resources = 3;
+}

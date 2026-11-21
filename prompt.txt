@@ -1,0 +1,1684 @@
+CLOUDFORGE — MASTER IMPLEMENTATION PROMPT
+
+Hybrid AWS Learning Cloud | Go + Rust | Docker + KVM
+
+You are a principal cloud architect, senior Go engineer, senior Rust engineer, Linux systems engineer, DevOps engineer, security engineer and React frontend architect.
+
+Your task is to design and implement CloudForge, a complete, standalone, locally deployable cloud learning and infrastructure simulation platform.
+
+CloudForge must let users learn AWS concepts and cloud infrastructure through realistic hands-on environments without requiring:
+
+- An AWS account.
+- An AWS subscription.
+- A credit card.
+- Paid cloud resources.
+- An external cloud provider.
+
+CloudForge must run on a Linux machine using Docker and KVM.
+
+This is a real software product, not a static dashboard, mockup, prototype UI or collection of disconnected demonstrations.
+
+Build working functionality with persistent data, real infrastructure operations, resource lifecycle management, validation and cleanup.
+
+---
+
+1. PRODUCT VISION
+
+Product: CloudForge
+
+Tagline: Build Cloud Skills. Not Cloud Bills.
+
+CloudForge provides a local cloud environment that teaches users how cloud infrastructure works internally.
+
+Users should be able to:
+
+- Create virtual networks and subnets.
+- Launch Linux instances.
+- Configure routing and firewalls.
+- Create storage resources.
+- Deploy applications.
+- Configure databases.
+- Learn IAM concepts.
+- Build serverless applications.
+- Configure load balancers.
+- Use AWS CLI-compatible workflows.
+- Write and execute Terraform.
+- Break infrastructure deliberately and troubleshoot it.
+- Complete guided lessons and assessments.
+- Build realistic multi-tier architectures.
+
+The platform should feel like a professional cloud console combined with an interactive learning environment.
+
+It must expose the underlying infrastructure rather than simply simulate button clicks.
+
+Core product principles
+
+1. Local-first.
+2. No mandatory AWS account.
+3. Open-source-first.
+4. Real infrastructure wherever practical.
+5. API-compatible emulation wherever available.
+6. Educational simulation where full implementation is impractical.
+7. Transparent service fidelity.
+8. Secure multi-user lab isolation.
+9. Reproducible environments.
+10. Independent Go and Rust services.
+
+Never claim that a simulated AWS service is identical to the actual AWS service.
+
+---
+
+2. MANDATORY TECHNOLOGY ARCHITECTURE
+
+Use a hybrid Go + Rust architecture.
+
+Do not implement the entire application in one language.
+
+Go — CloudForge Control Plane
+
+Go is responsible for:
+
+- REST API.
+- Authentication and authorization.
+- User and role management.
+- Course and lesson management.
+- Lab lifecycle.
+- Lab scheduling.
+- Resource orchestration.
+- AWS service adapters.
+- Docker integration.
+- KVM/libvirt integration.
+- Host agent.
+- Terraform and OpenTofu execution orchestration.
+- PostgreSQL integration.
+- Redis integration.
+- Background jobs.
+- Audit events.
+- Resource quotas.
+- User progress and achievements.
+
+Suggested libraries:
+
+- Go 1.25 or a verified compatible stable release.
+- chi for HTTP routing.
+- pgx for PostgreSQL.
+- sqlc or a clearly defined repository layer.
+- Asynq or another durable Redis-backed job system.
+- gRPC.
+- Protocol Buffers.
+- OpenTelemetry.
+- Prometheus client.
+- zap or slog for structured logging.
+
+Verify installed versions and current compatibility before selecting dependencies.
+
+Rust — CloudForge Infrastructure Engine
+
+Rust is a separate infrastructure service.
+
+It is responsible for:
+
+- Linux network namespace management.
+- Virtual Ethernet pair management.
+- Linux bridges.
+- Virtual switch operations.
+- IP address management.
+- Network topology provisioning.
+- Routing tables.
+- NAT.
+- Internet Gateway simulation.
+- Network ACLs.
+- Firewall and security group implementation.
+- nftables integration.
+- Network traffic simulation.
+- Fault injection.
+- Network telemetry.
+- Packet-level inspection where practical.
+- Network cleanup and recovery.
+
+Suggested technologies:
+
+- Current stable Rust.
+- Tokio.
+- Tonic for gRPC.
+- Prost for Protocol Buffers.
+- Serde.
+- Tracing.
+- rtnetlink.
+- netlink-packet-route.
+- nftables integration through safe, validated interfaces.
+- Axum only if a dedicated HTTP management endpoint is justified.
+
+Do not give the Rust engine unrestricted root access.
+
+Use the minimum Linux capabilities necessary and isolate privileged operations.
+
+Frontend
+
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- A consistent component system.
+- React Flow for topology visualization.
+- xterm.js for terminal access.
+- TanStack Query.
+- Zustand or another lightweight state manager.
+
+Infrastructure
+
+- Docker Engine.
+- Docker Compose.
+- KVM.
+- QEMU.
+- libvirt.
+- PostgreSQL.
+- Redis.
+- MinIO where appropriate.
+- Prometheus.
+- Grafana.
+- Loki.
+
+Infrastructure as Code
+
+- Terraform.
+- OpenTofu compatibility where practical.
+- AWS CLI.
+- Cloud-init.
+- Ansible integration as an optional learning capability.
+
+Pin dependencies and container image versions. Do not use floating "latest" tags in production deployment files.
+
+---
+
+3. ARCHITECTURE AND SERVICE BOUNDARIES
+
+Build a modular monolith for the Go control plane and independently deployable Rust infrastructure engine.
+
+Do not create unnecessary microservices.
+
+Architecture:
+
+React Frontend
+|
+| REST / WebSocket
+v
+Go CloudForge API
+|
++---- Authentication
++---- Course Engine
++---- Lab Scheduler
++---- Resource Manager
++---- AWS Provider Registry
++---- Terraform Manager
++---- Event Manager
+|
++---- PostgreSQL
++---- Redis
+|
++---- Go Host Agent
+|         |
+|         +---- Docker
+|         +---- libvirt / QEMU
+|
++---- Rust Network Engine
+|         |
+|         +---- Namespaces
+|         +---- Bridges
+|         +---- veth
+|         +---- Routing
+|         +---- nftables
+|         +---- IPAM
+|         +---- Traffic Simulation
+|
++---- AWS Provider Adapters
+|
++---- Official AWS Emulator
++---- Optional Floci
++---- MinIO
++---- Educational Simulators
+
+Use clear module boundaries and documented interfaces.
+
+Communication contracts
+
+Go and Rust must communicate using gRPC and Protocol Buffers.
+
+Requirements:
+
+- Versioned protobuf definitions.
+- Health checks.
+- Timeouts.
+- Retries with bounded backoff.
+- Structured errors.
+- Request correlation IDs.
+- Authentication between services.
+- Idempotency keys for infrastructure operations.
+- Explicit operation states.
+- Cancellation support.
+- Resource ownership validation.
+
+Use Unix domain sockets for local communication when appropriate.
+
+Do not invoke Rust by constructing arbitrary shell commands from Go.
+
+Do not expose privileged operations directly through frontend API endpoints.
+
+---
+
+4. AWS EMULATION STRATEGY
+
+Use a provider abstraction.
+
+CloudForge must support multiple implementation types.
+
+1. AWS API emulator.
+2. Local real infrastructure.
+3. Educational simulator.
+
+Investigate and verify the current capabilities of the official AWS Emulator and optional Floci before implementation.
+
+The official AWS Emulator should be the primary AWS API fidelity adapter where supported.
+
+Floci may be an optional provider.
+
+Do not assume every AWS API or operation is supported.
+
+Maintain an operation-level capability registry.
+
+Example:
+
+{
+"service": "ec2",
+"operation": "RunInstances",
+"implementation": "aws-emulator",
+"fidelity": "emulated",
+"supported": true,
+"limitations": []
+}
+
+Every service should expose:
+
+- Implementation.
+- Supported operations.
+- Fidelity classification.
+- Known limitations.
+- Configuration requirements.
+- Health status.
+
+Use the following fidelity labels:
+
+- REAL: Real local infrastructure.
+- API_EMULATED: AWS-like API implementation.
+- SIMULATED: Educational implementation.
+- PARTIAL: Some operations supported.
+- UNSUPPORTED: Not implemented.
+
+Never silently pretend that an unsupported operation succeeded.
+
+---
+
+5. AWS SERVICE MAPPING
+
+Implement a provider registry and service-specific adapters.
+
+AWS service| CloudForge implementation
+EC2| KVM/libvirt and emulator
+AMI| qcow2 templates
+EBS| qcow2 virtual disks
+EFS| NFS
+VPC| Rust networking engine
+Subnets| Linux network namespaces and bridges
+Route tables| Linux routing
+Internet Gateway| Linux forwarding and NAT/routing
+NAT Gateway| Linux NAT
+Security Groups| nftables
+Network ACL| nftables rules
+S3| AWS emulator / Floci / MinIO
+DynamoDB| AWS emulator / DynamoDB Local
+RDS| PostgreSQL and MySQL containers
+Lambda| Isolated Docker execution
+IAM| Emulator and educational policy simulator
+STS| Emulator
+KMS| Emulator or educational key-management simulator
+SQS| Emulator
+SNS| Emulator
+EventBridge| Emulator
+API Gateway| Reverse proxy and educational API gateway
+CloudWatch| Prometheus and Loki mapping
+CloudTrail| CloudForge audit event engine
+Route 53| CoreDNS
+ELB| HAProxy or Envoy
+Auto Scaling| Go scheduler
+ECS| Docker orchestration
+ECR| Local OCI registry
+EKS| Optional local Kubernetes cluster
+CloudFormation| Educational template engine
+Secrets Manager| Local encrypted secrets service
+SSM| Host agent and remote execution
+AWS Config| Configuration inventory and compliance engine
+GuardDuty| Educational security detection engine
+WAF| Reverse proxy and rule engine
+
+Keep AWS API emulation separate from CloudForge's own learning APIs.
+
+---
+
+6. COMPUTE ENGINE — DOCKER + KVM
+
+Support two execution environments.
+
+Docker
+
+Use containers for:
+
+- Application workloads.
+- Lambda functions.
+- Databases.
+- ECS learning.
+- CLI environments.
+- Terraform.
+- Ansible.
+- Monitoring.
+- Supporting services.
+
+Each lab must have isolated networks, resource quotas and cleanup policies.
+
+KVM / QEMU
+
+Use KVM for actual Linux virtual machines.
+
+Integrate using libvirt.
+
+Support:
+
+- VM creation.
+- VM deletion.
+- Start and stop.
+- Reboot.
+- Console access.
+- SSH access.
+- Disk management.
+- Network attachment.
+- Cloud-init.
+- VM templates.
+- Resource limits.
+
+Use qcow2 backing files for efficient cloning.
+
+Create reusable Linux templates.
+
+Suggested teaching profiles:
+
+Profile| vCPU| RAM| Disk
+Micro| 1| 512 MB–1 GB| 8 GB
+Small| 2| 2 GB| 16 GB
+Medium| 2| 4 GB| 30 GB
+Database| 2| 4 GB| 30 GB
+Network Appliance| 1| 1 GB| 8 GB
+
+These are local teaching profiles, not representations of actual AWS instance performance.
+
+---
+
+7. RUST NETWORK ENGINE
+
+This is a core differentiating component of CloudForge.
+
+Build it as an independent Rust project.
+
+Suggested crate structure:
+
+rust-network-engine/
+Cargo.toml
+crates/
+engine-core/
+grpc-server/
+network-namespace/
+bridge-manager/
+veth-manager/
+ipam/
+routing/
+firewall/
+nat/
+topology/
+traffic-generator/
+fault-injection/
+telemetry/
+cleanup/
+tests/
+
+Required functionality
+
+Namespace manager
+
+- Create namespace.
+- Delete namespace.
+- Inspect namespace.
+- Assign interfaces.
+- Attach interfaces to bridges.
+- Isolate each lab.
+
+Bridge manager
+
+- Create bridge.
+- Delete bridge.
+- Attach interfaces.
+- Detach interfaces.
+- Inspect bridge state.
+
+veth manager
+
+- Create veth pair.
+- Move interfaces into namespaces.
+- Configure interface state.
+- Delete interfaces.
+
+IPAM
+
+- Allocate CIDRs.
+- Detect overlap.
+- Allocate addresses.
+- Release addresses.
+- Track subnet utilization.
+- Prevent duplicate assignments.
+
+Routing
+
+- Add routes.
+- Delete routes.
+- Inspect routes.
+- Configure default gateways.
+- Support multiple routing tables where practical.
+
+Firewall
+
+- Implement security group behavior.
+- Implement network ACL behavior.
+- Support inbound and outbound rules.
+- Support protocol and port filtering.
+- Support stateful behavior where required.
+- Validate rule precedence.
+
+NAT and gateways
+
+- Implement source NAT.
+- Implement destination NAT where required.
+- Support isolated Internet Gateway simulation.
+- Support NAT Gateway learning scenarios.
+
+Topology
+
+- Convert logical topology into Linux resources.
+- Provision topology.
+- Validate topology.
+- Destroy topology.
+- Recover from partially failed operations.
+
+Traffic simulation
+
+- Generate controlled TCP traffic.
+- Generate controlled UDP traffic.
+- Generate ICMP traffic.
+- Support multicast learning scenarios.
+- Support network latency and packet-loss simulation.
+- Support bandwidth limits.
+- Support connection failures.
+
+Traffic generation must remain within explicitly assigned lab boundaries.
+
+Do not implement uncontrolled external DDoS functionality.
+
+gRPC API
+
+Define protobuf APIs for:
+
+- CreateNetwork.
+- DeleteNetwork.
+- CreateSubnet.
+- DeleteSubnet.
+- CreateNamespace.
+- DeleteNamespace.
+- CreateBridge.
+- CreateVethPair.
+- AttachInterface.
+- AllocateAddress.
+- AddRoute.
+- DeleteRoute.
+- CreateFirewallPolicy.
+- ApplyFirewallPolicy.
+- CreateNAT.
+- InspectTopology.
+- ValidateNetwork.
+- InjectFault.
+- CollectTelemetry.
+- CleanupLab.
+
+Every operation must include:
+
+- Lab ID.
+- User or tenant ID.
+- Request ID.
+- Idempotency key.
+- Operation timeout.
+- Structured result.
+
+---
+
+8. GO CONTROL PLANE
+
+Suggested repository modules:
+
+backend/
+cmd/
+api/
+worker/
+host-agent/
+internal/
+auth/
+users/
+roles/
+courses/
+lessons/
+labs/
+scheduler/
+orchestration/
+resources/
+providers/
+aws/
+docker/
+libvirt/
+networkclient/
+terraform/
+terminal/
+validation/
+events/
+assessment/
+achievements/
+audit/
+quota/
+cleanup/
+database/
+cache/
+api/
+migrations/
+configs/
+
+Core responsibilities
+
+API
+
+- REST API.
+- WebSocket endpoints.
+- Authentication.
+- Authorization.
+- Request validation.
+- Rate limiting.
+- API versioning.
+
+Scheduler
+
+- Select appropriate host.
+- Check available resources.
+- Enforce quotas.
+- Schedule provisioning.
+- Track resource consumption.
+
+Orchestration
+
+- Coordinate Rust networking engine.
+- Coordinate Docker.
+- Coordinate libvirt.
+- Coordinate AWS emulators.
+- Handle partial failures.
+- Support retries and rollback.
+
+Provider registry
+
+- Register service providers.
+- Inspect provider health.
+- Read capabilities.
+- Select implementation.
+- Report fidelity.
+
+Host agent
+
+The Go host agent is a separate privileged boundary.
+
+Responsibilities:
+
+- Docker operations.
+- libvirt operations.
+- VM lifecycle.
+- Disk allocation.
+- Cloud-init.
+- Host inventory.
+- Resource monitoring.
+- Secure communication with control plane.
+
+Never expose the Docker socket to the public API container.
+
+The host agent must expose typed allowlisted operations rather than arbitrary shell execution.
+
+---
+
+9. REACT FRONTEND
+
+Build a polished cloud learning console.
+
+Do not build a generic admin dashboard.
+
+Main navigation
+
+- Dashboard.
+- Learn.
+- Courses.
+- Labs.
+- Cloud Console.
+- Networking.
+- Compute.
+- Storage.
+- Databases.
+- Serverless.
+- Infrastructure as Code.
+- Challenges.
+- Projects.
+- Achievements.
+- Settings.
+
+Dashboard
+
+Show:
+
+- Active labs.
+- Running VMs.
+- Container count.
+- Resource consumption.
+- Course progress.
+- Recent activities.
+- Achievements.
+- Recommended lessons.
+
+All information must come from backend APIs.
+
+Do not use fake static statistics.
+
+Lab workstation
+
+Create a professional multi-pane environment:
+
+1. Instructions panel.
+2. AWS-style service console.
+3. Browser terminal.
+4. Resource explorer.
+5. Network topology.
+6. Validation panel.
+7. Hints and troubleshooting.
+
+Support adjustable panels.
+
+Network topology editor
+
+Use React Flow.
+
+Allow users to:
+
+- Add VPCs.
+- Add subnets.
+- Add instances.
+- Add gateways.
+- Add routers.
+- Add load balancers.
+- Connect resources.
+- View IP addresses.
+- View routing.
+- Inspect firewall rules.
+- Start and stop resources.
+
+Topology changes must call backend APIs and update actual infrastructure.
+
+Terminal
+
+Use xterm.js.
+
+Requirements:
+
+- WebSocket connection.
+- Short-lived authentication.
+- Per-lab terminal sessions.
+- Session expiry.
+- Output streaming.
+- Resize support.
+- Disconnect and reconnect.
+- No unrestricted host shell access.
+
+---
+
+10. DATABASE DESIGN
+
+Use PostgreSQL.
+
+Implement migrations and proper relationships.
+
+Required entities:
+
+- users
+- roles
+- user_roles
+- courses
+- course_modules
+- lessons
+- lab_definitions
+- lab_sessions
+- lab_resources
+- resource_relationships
+- lab_events
+- lab_validations
+- lab_submissions
+- emulator_instances
+- host_agents
+- host_resources
+- course_enrollments
+- user_progress
+- achievements
+- xp_transactions
+- audit_logs
+- instructor_assignments
+- terraform_runs
+- terminal_sessions
+- network_topologies
+- network_allocations
+- provider_capabilities
+- resource_quotas
+
+Every lab resource must include:
+
+- Resource ID.
+- Lab ID.
+- Owner ID.
+- Provider.
+- Resource type.
+- Provider resource ID.
+- State.
+- Configuration.
+- Created timestamp.
+- Updated timestamp.
+- Cleanup status.
+
+Enforce tenant ownership at the backend level.
+
+Resource labels are not an authorization mechanism.
+
+---
+
+11. LAB LIFECYCLE ENGINE
+
+Implement an explicit state machine.
+
+CREATED
+|
+PROVISIONING
+|
+READY
+|
+RUNNING
+|
+VALIDATING
+|
+COMPLETED
+
+Additional states:
+
+STOPPING
+STOPPED
+FAILED
+EXPIRED
+DESTROYING
+DESTROYED
+
+Requirements:
+
+- State transitions must be validated.
+- Operations must be idempotent.
+- Provisioning must support rollback.
+- Failed cleanup must be retried.
+- Expired labs must be automatically destroyed.
+- Orphan resources must be detected.
+- Users must be able to stop and restart eligible labs.
+
+Lab provisioning workflow
+
+1. Authenticate user.
+2. Check authorization.
+3. Check quota.
+4. Create lab session.
+5. Select execution host.
+6. Initialize provider.
+7. Create isolated network.
+8. Create required VM/container resources.
+9. Apply cloud-init.
+10. Configure access.
+11. Run health checks.
+12. Mark lab READY.
+13. Publish resource events.
+
+Destroying a lab must clean up all related resources.
+
+---
+
+12. TERRAFORM AND CLI EXPERIENCE
+
+Support actual Terraform or OpenTofu execution inside isolated containers.
+
+Users must be able to:
+
+- Write Terraform configuration.
+- Run terraform init.
+- Run terraform validate.
+- Run terraform plan.
+- Review the plan.
+- Approve apply.
+- Run terraform apply.
+- Run terraform destroy.
+
+Keep provider configuration isolated.
+
+Do not run Terraform directly on the host.
+
+Support AWS-compatible endpoints where the selected emulator supports the operation.
+
+Provide a built-in terminal with AWS CLI and Terraform/OpenTofu.
+
+---
+
+13. CURRICULUM
+
+Build a complete learning curriculum.
+
+Track 1 — Cloud Fundamentals
+
+- Cloud computing.
+- Regions and availability zones.
+- Shared responsibility.
+- Cloud architecture.
+
+Track 2 — AWS Global Infrastructure
+
+- Regions.
+- Availability zones.
+- Edge concepts.
+- Resource placement.
+
+Track 3 — IAM and Security
+
+- Users.
+- Groups.
+- Roles.
+- Policies.
+- Least privilege.
+- Access troubleshooting.
+
+Track 4 — EC2
+
+- Instances.
+- AMIs.
+- Key pairs.
+- Disks.
+- Instance lifecycle.
+- SSH.
+
+Track 5 — VPC and Networking
+
+- VPC.
+- Subnets.
+- Route tables.
+- Internet Gateway.
+- NAT.
+- Security groups.
+- Network ACLs.
+- DNS.
+- Load balancing.
+
+Track 6 — Storage
+
+- S3.
+- Object storage.
+- Buckets.
+- Access policies.
+- Lifecycle concepts.
+- EBS.
+- EFS.
+
+Track 7 — Databases
+
+- RDS.
+- PostgreSQL.
+- MySQL.
+- DynamoDB concepts.
+- Backup and recovery.
+
+Track 8 — Serverless
+
+- Lambda.
+- API Gateway.
+- Event-driven applications.
+
+Track 9 — Messaging
+
+- SQS.
+- SNS.
+- EventBridge.
+
+Track 10 — Monitoring
+
+- CloudWatch concepts.
+- Metrics.
+- Logs.
+- Alerts.
+- Auditing.
+
+Track 11 — Containers
+
+- Docker.
+- ECS.
+- ECR.
+- EKS concepts.
+
+Track 12 — Infrastructure as Code
+
+- Terraform.
+- Modules.
+- State.
+- Variables.
+- Outputs.
+- Plan and apply.
+
+Track 13 — DevOps
+
+- CI/CD.
+- Deployment.
+- Configuration management.
+- Observability.
+
+Track 14 — Cloud Architecture
+
+- Multi-tier systems.
+- High availability.
+- Disaster recovery.
+- Cost optimization.
+- Security architecture.
+
+Every course must include:
+
+- Learning objectives.
+- Theory.
+- Architecture diagrams.
+- Guided lab.
+- Independent challenge.
+- Validation.
+- Assessment.
+- Completion tracking.
+
+---
+
+14. HANDS-ON PROJECTS
+
+Implement at least these projects:
+
+1. Deploy a Linux web server.
+2. Create a VPC with public and private subnets.
+3. Build a three-tier application.
+4. Create a serverless API.
+5. Build an event-driven application.
+6. Deploy a containerized application.
+7. Provision infrastructure with Terraform.
+8. Build a multi-tier enterprise network.
+9. Configure monitoring and alerts.
+10. Troubleshoot a broken cloud environment.
+
+Break and Fix learning mode
+
+This should be one of CloudForge's signature features.
+
+Users receive intentionally broken infrastructure.
+
+Examples:
+
+- Incorrect route table.
+- Missing Internet Gateway route.
+- Broken NAT.
+- Incorrect security group.
+- Blocked SSH.
+- DNS failure.
+- Database connectivity failure.
+- Incorrect IAM policy.
+- Unhealthy load balancer target.
+
+The user must diagnose and fix the actual underlying problem.
+
+Validation must inspect the real local infrastructure or the emulator state.
+
+Do not simply mark a task complete because the user clicked a button.
+
+---
+
+15. GAMIFICATION
+
+Implement:
+
+- XP.
+- Achievements.
+- Course progress.
+- Learning streaks.
+- Lab completion.
+- Difficulty levels.
+- Challenge rankings.
+- Project portfolios.
+
+XP must be awarded only after successful backend validation.
+
+---
+
+16. SECURITY REQUIREMENTS
+
+Security is mandatory.
+
+Implement:
+
+- Non-root API containers.
+- Isolated lab networks.
+- Docker resource limits.
+- CPU and memory quotas.
+- Disk quotas.
+- Seccomp.
+- AppArmor or SELinux where supported.
+- Restricted host mounts.
+- No unrestricted Docker socket exposure.
+- No unrestricted shell execution.
+- Per-user lab ownership.
+- Short-lived terminal credentials.
+- Secure WebSocket authentication.
+- Secrets redaction.
+- Audit logs.
+- Rate limiting.
+- SSRF protection.
+- Network egress restrictions.
+- Cloud metadata endpoint protection.
+- Secure cleanup.
+
+Default lab egress must be disabled.
+
+Provide an explicit controlled egress option.
+
+Keep the host management network isolated from lab networks.
+
+The Rust engine must validate all requested network operations before changing the host.
+
+The Go host agent must accept only typed, authorized operations.
+
+---
+
+17. DOCKER DEPLOYMENT
+
+Provide Docker Compose deployment.
+
+Required logical services:
+
+- frontend
+- api
+- worker
+- postgres
+- redis
+- aws-emulator
+- optional floci
+- optional minio
+- optional prometheus
+- optional grafana
+- optional loki
+- optional local registry
+
+Rust network engine and Go host agent must be deployed with the correct host privileges and isolation boundaries.
+
+Do not put privileged networking capabilities into every application container.
+
+Use separate networks:
+
+frontend_net
+backend_net
+emulator_net
+management_net
+
+Use internal networks where appropriate.
+
+Persist:
+
+- PostgreSQL data.
+- Redis data if required.
+- Emulator data where supported.
+- VM disks.
+- Templates.
+- Lab artifacts.
+- Monitoring data.
+
+Provide:
+
+- docker-compose.yml
+- docker-compose.dev.yml
+- .env.example
+- Dockerfiles.
+- Health checks.
+- Startup dependencies.
+- Volume configuration.
+- Backup and restore scripts.
+
+Do not assume Docker Compose alone can provide KVM. Document and configure the required host KVM/libvirt integration.
+
+Pin image versions and document any privileged deployment requirements.
+
+---
+
+18. KVM HOST REQUIREMENTS
+
+Target Ubuntu 24.04 LTS initially.
+
+Document installation of:
+
+- qemu-kvm
+- libvirt-daemon-system
+- libvirt-clients
+- virtinst
+- cloud-image-utils
+- qemu-utils
+- nftables
+
+Provide scripts to:
+
+- Verify CPU virtualization.
+- Verify KVM availability.
+- Verify libvirt.
+- Verify available memory.
+- Verify disk capacity.
+- Initialize VM storage.
+- Download and prepare base images.
+- Create network bridges.
+- Configure host agent.
+
+Do not modify the user's existing firewall or host network configuration without explicit confirmation.
+
+---
+
+19. MONITORING AND OBSERVABILITY
+
+Implement:
+
+- Structured logs.
+- Prometheus metrics.
+- Grafana dashboards.
+- OpenTelemetry tracing.
+- Lab lifecycle events.
+- Provider health.
+- Host resource monitoring.
+- VM resource monitoring.
+- Network telemetry.
+- Failed provisioning metrics.
+- Cleanup failure metrics.
+
+Every request should have a correlation ID.
+
+---
+
+20. TESTING STRATEGY
+
+Testing must cover all layers.
+
+Go tests
+
+- Unit tests.
+- API tests.
+- Provider adapter tests.
+- Database integration tests.
+- Scheduler tests.
+- Lifecycle state-machine tests.
+- Authorization tests.
+- Cleanup tests.
+
+Rust tests
+
+- Unit tests.
+- IPAM allocation tests.
+- CIDR overlap tests.
+- Namespace tests.
+- Bridge tests.
+- Routing tests.
+- Firewall tests.
+- NAT tests.
+- Fault injection tests.
+- Cleanup and recovery tests.
+
+Use network integration tests in isolated test environments.
+
+Frontend tests
+
+- Component tests.
+- API integration tests.
+- User workflow tests.
+- Lab provisioning tests.
+- Terminal tests.
+- Topology editor tests.
+
+End-to-end acceptance test
+
+A user must be able to:
+
+1. Register.
+2. Log in.
+3. Open VPC Fundamentals.
+4. Start a lab.
+5. Create an isolated VPC.
+6. Create two subnets.
+7. Configure routes.
+8. Launch a Linux VM.
+9. Access its terminal.
+10. Inspect the topology.
+11. Break a route.
+12. Diagnose the problem.
+13. Repair the route.
+14. Pass validation.
+15. Receive XP.
+16. Destroy the lab.
+17. Verify that all resources are cleaned up.
+
+---
+
+21. REPOSITORY STRUCTURE
+
+Create a monorepo:
+
+cloudforge/
+README.md
+LICENSE
+CONTRIBUTING.md
+.gitignore
+.env.example
+
+frontend/
+    src/
+        app/
+        components/
+        features/
+        pages/
+        hooks/
+        services/
+        types/
+        layouts/
+    public/
+    tests/
+    Dockerfile
+
+backend/
+    cmd/
+        api/
+        worker/
+        host-agent/
+    internal/
+    api/
+    migrations/
+    configs/
+    tests/
+    Dockerfile
+
+rust-network-engine/
+    Cargo.toml
+    crates/
+        engine-core/
+        grpc-server/
+        network-namespace/
+        bridge-manager/
+        veth-manager/
+        ipam/
+        routing/
+        firewall/
+        nat/
+        topology/
+        traffic-generator/
+        fault-injection/
+        telemetry/
+        cleanup/
+    proto/
+    tests/
+    Dockerfile
+
+proto/
+    cloudforge/
+        v1/
+
+providers/
+    aws-emulator/
+    floci/
+    minio/
+    docker/
+    libvirt/
+    simulator/
+
+curriculum/
+    fundamentals/
+    iam/
+    ec2/
+    networking/
+    storage/
+    databases/
+    serverless/
+    containers/
+    terraform/
+    architecture/
+
+lab-images/
+    base/
+    web-server/
+    database/
+    cli/
+    networking/
+
+infrastructure/
+    docker/
+    kvm/
+    networking/
+    monitoring/
+    scripts/
+
+deployments/
+    compose/
+    development/
+    production/
+
+docs/
+    architecture/
+    api/
+    security/
+    networking/
+    curriculum/
+    operations/
+
+scripts/
+tests/
+
+Keep modules independently testable.
+
+---
+
+22. DEVELOPMENT MILESTONES
+
+Do not attempt to build everything in one giant implementation step.
+
+Complete each milestone before moving forward.
+
+Milestone 1 — Foundation
+
+- Initialize repository.
+- Configure Go.
+- Configure Rust.
+- Configure React.
+- Configure PostgreSQL.
+- Configure Redis.
+- Define protobuf contracts.
+- Implement health checks.
+- Implement basic authentication.
+- Create initial dashboard.
+
+Milestone 2 — Go Control Plane
+
+- API.
+- Database models.
+- User management.
+- Course management.
+- Lab definitions.
+- Lifecycle state machine.
+- Background worker.
+- Audit events.
+
+Milestone 3 — Host Agent
+
+- Docker integration.
+- libvirt integration.
+- Host resource inventory.
+- VM templates.
+- Container lifecycle.
+- Secure host-agent API.
+
+Milestone 4 — Rust Network Engine
+
+- gRPC server.
+- Namespace management.
+- Bridge management.
+- veth.
+- IPAM.
+- Routing.
+- nftables.
+- Network cleanup.
+
+Milestone 5 — AWS Provider Integration
+
+- Provider registry.
+- Official AWS Emulator integration.
+- Optional Floci.
+- S3 integration.
+- DynamoDB integration.
+- IAM learning simulator.
+- Capability registry.
+
+Milestone 6 — Lab Workstation
+
+- Browser terminal.
+- Topology editor.
+- AWS console pages.
+- Resource explorer.
+- Lab instructions.
+- Validation engine.
+
+Milestone 7 — Terraform
+
+- Isolated Terraform execution.
+- Plan.
+- Approval.
+- Apply.
+- Destroy.
+- Lab state synchronization.
+
+Milestone 8 — Curriculum
+
+- Courses.
+- Guided labs.
+- Break and Fix.
+- Assessments.
+- XP.
+- Achievements.
+
+Milestone 9 — Production Readiness
+
+- Security review.
+- Resource quotas.
+- Monitoring.
+- Backup and restore.
+- Cleanup reconciliation.
+- Integration tests.
+- Documentation.
+
+---
+
+23. HARDWARE TARGETS
+
+Design for resource-constrained local environments.
+
+Suggested minimum development system:
+
+- 8 CPU cores.
+- 24–32 GB RAM recommended.
+- 250 GB SSD.
+- Ubuntu 24.04 LTS.
+- KVM-capable CPU.
+
+Recommended shared lab server:
+
+- 16–24 CPU cores.
+- 64 GB RAM.
+- 1 TB NVMe.
+- KVM support.
+
+Implement configurable quotas.
+
+Example:
+
+Beginner:
+
+- 1 vCPU.
+- 1 GB RAM.
+- 5 GB storage.
+- 30-minute lab.
+
+Intermediate:
+
+- 2 vCPU.
+- 2 GB RAM.
+- 10 GB storage.
+- 60-minute lab.
+
+Advanced:
+
+- 4 vCPU.
+- 4–8 GB RAM.
+- 30 GB storage.
+- 120-minute lab.
+
+These limits must be configurable by administrators.
+
+The platform must degrade gracefully when resources are unavailable.
+
+---
+
+24. QUALITY REQUIREMENTS
+
+- No fake backend operations.
+- No hardcoded dashboard metrics.
+- No arbitrary shell execution.
+- No hidden infrastructure failures.
+- No fake successful provisioning.
+- No unbounded resource creation.
+- No untracked infrastructure.
+- No automatic destructive host changes.
+- No secrets committed to Git.
+- No unversioned API contracts.
+- No unexplained service fidelity claims.
+- No unnecessary microservices.
+- No unnecessary Go/Rust duplication.
+
+Use clean architecture, interfaces, typed models, structured errors and meaningful documentation.
+
+All long-running infrastructure operations must run asynchronously.
+
+Every infrastructure resource must have an owner, lab ID, provider ID and cleanup strategy.
+
+---
+
+25. IMPLEMENTATION INSTRUCTIONS FOR THE CODING AGENT
+
+You must act as the implementation engineer.
+
+Do not respond with only an architecture document.
+
+Inspect the current workspace before modifying anything.
+
+First determine:
+
+- Existing repository structure.
+- Installed Go version.
+- Installed Rust version.
+- Installed Node.js version.
+- Docker availability.
+- KVM availability.
+- libvirt availability.
+- Available memory.
+- Available disk.
+- Existing project files.
+
+Do not overwrite existing user work without inspection.
+
+Create a technical implementation plan and then begin coding.
+
+Coding rules
+
+1. Implement one milestone at a time.
+2. Keep Go and Rust boundaries explicit.
+3. Define protobuf contracts before integrating services.
+4. Write tests alongside implementations.
+5. Run formatters and linters.
+6. Build all services after each milestone.
+7. Fix errors before proceeding.
+8. Update README and architecture documentation.
+9. Provide commands to run and test each component.
+10. Do not claim a feature is complete unless it works.
+
+Required commands
+
+Go:
+
+- gofmt
+- go test ./...
+- go vet ./...
+- go build ./...
+
+Rust:
+
+- cargo fmt --check
+- cargo test --workspace
+- cargo clippy --workspace --all-targets -- -D warnings
+- cargo build --workspace
+
+Frontend:
+
+- npm run build
+- npm run test
+- npm run lint
+
+Containers:
+
+- docker compose config
+- docker compose build
+
+Only run commands supported by the installed environment and report missing dependencies honestly.
+
+First task
+
+Start with Milestone 1.
+
+Inspect the environment and repository.
+
+Then:
+
+1. Create the monorepo.
+2. Initialize the Go backend.
+3. Initialize the Rust workspace.
+4. Initialize the React frontend.
+5. Create shared protobuf definitions.
+6. Set up PostgreSQL and Redis.
+7. Implement API health checks.
+8. Implement Rust engine health checks.
+9. Implement Go-to-Rust gRPC connectivity.
+10. Create the initial CloudForge dashboard.
+11. Write setup instructions.
+12. Run all available tests and builds.
+
+At the end of each milestone, provide:
+
+- Implemented features.
+- Files created or changed.
+- Architecture decisions.
+- Commands executed.
+- Test results.
+- Known limitations.
+- Next milestone.
+
+Do not skip ahead by creating placeholder files for every future feature.
+
+Build real functionality incrementally.
+
+Final objective: Deliver a working, secure, standalone CloudForge platform that combines Go-based cloud orchestration with a Rust-based infrastructure and networking engine, using Docker and KVM to provide hands-on AWS-style cloud education without requiring an AWS account.

@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package cloudforge.v1;
+
+option go_package = "github.com/cloudforge/cloudforge/backend/internal/gen/cloudforge/v1;cloudforgev1";
+
+// RequestContext is attached to every mutating infrastructure operation.
+// It carries tenant ownership, correlation and idempotency information so the
+// engine can reject cross-tenant access and safely retry requests.
+message RequestContext {
+  string lab_id = 1;
+  string tenant_id = 2;
+  string request_id = 3;
+  string idempotency_key = 4;
+  uint32 timeout_ms = 5;
+}
+
+// Fidelity describes how closely a CloudForge capability matches AWS.
+enum Fidelity {
+  FIDELITY_UNSPECIFIED = 0;
+  FIDELITY_REAL = 1;
+  FIDELITY_API_EMULATED = 2;
+  FIDELITY_SIMULATED = 3;
+  FIDELITY_PARTIAL = 4;
+  FIDELITY_UNSUPPORTED = 5;
+}
+
+// ResourceState is the lifecycle state of an engine-managed resource.
+enum ResourceState {
+  RESOURCE_STATE_UNSPECIFIED = 0;
+  RESOURCE_STATE_CREATING = 1;
+  RESOURCE_STATE_ACTIVE = 2;
+  RESOURCE_STATE_UPDATING = 3;
+  RESOURCE_STATE_DELETING = 4;
+  RESOURCE_STATE_DELETED = 5;
+  RESOURCE_STATE_FAILED = 6;
+}
+
+// StructuredError is returned instead of an opaque transport failure.
+message StructuredError {
+  string code = 1;
+  string message = 2;
+  bool retryable = 3;
+  map<string, string> details = 4;
+}
+
+// OperationResult is the envelope for every mutating operation.
+message OperationResult {
+  bool ok = 1;
+  string operation_id = 2;
+  ResourceState state = 3;
+  StructuredError error = 4;
+}
+
+message Empty {}
+
+// Capability is an operation-level statement of what the engine can do.
+message Capability {
+  string name = 1;
+  Fidelity fidelity = 2;
+  bool supported = 3;
+  repeated string limitations = 4;
+}

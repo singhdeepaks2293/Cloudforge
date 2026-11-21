@@ -1,0 +1,19 @@
+.git
+frontend
+backend
+docs
+curriculum
+providers
+lab-images
+tests
+scripts
+deployments
+data
+*.log
+.env
+
+# Build outputs and dependencies
+**/target
+**/node_modules
+frontend/dist
+backend/bin
